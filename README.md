@@ -2,6 +2,8 @@
 
 面向工创赛搬运任务，将麦克纳姆轮底盘、车载机械臂和上位机集成到一台车上。我的工作集中在 STM32 电控，包括 2025 年 8 月参赛版的底盘调试和机械臂控制，以及后续迭代版的执行器升级、自研主控板和整车联调。
 
+**[2025 年 8 月参赛版完整演示（1 分 48 秒）](https://github.com/fofarup/robotics-portfolio/releases/download/demo-v1/logistics-robot.mp4)**
+
 ![整车照片](media/robot.jpg)
 
 | | 2025 年 8 月参赛版 | 面向 2027 年赛题的迭代版 |
