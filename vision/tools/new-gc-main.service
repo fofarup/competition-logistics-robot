@@ -1,0 +1,23 @@
+[Unit]
+Description=new_gc 比赛主程序 main.py（整机上电自动运行，无需登录）
+Documentation=file:///home/nano/workspace/new_gc/docs/serial_protocol.md
+
+[Service]
+Type=simple
+WorkingDirectory=/home/nano/workspace/new_gc
+# systemd用户服务不加载~/.bashrc，需显式带上CUDA路径，否则
+# cudaGetDeviceCount返回NoDevice(NvRmGpuLibOpen error=4)。
+Environment=LD_LIBRARY_PATH=/usr/local/cuda-13.2/lib64
+Environment=PATH=/usr/local/cuda-13.2/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+# 门禁：等模型/标定/下位机串口/下置相机/CUDA 全部就绪才拉起主程序。
+# 下位机 USB 串口枚举出来（即 STM32 上电完成）后放行，等待无超时。
+# TimeoutStartSec=0：门禁允许无限等待（下位机晚于nano上电、供电不稳时不失败）。
+TimeoutStartSec=0
+ExecStartPre=/home/nano/workspace/new_gc/.venv/bin/python /home/nano/workspace/new_gc/tools/wait_hardware.py
+ExecStart=/home/nano/workspace/new_gc/.venv/bin/python -u /home/nano/workspace/new_gc/main.py
+# 正常完赛退出码为0，不重启；异常退出10秒后重新过门禁再拉起。
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=default.target

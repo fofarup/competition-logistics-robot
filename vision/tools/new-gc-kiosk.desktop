@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=new_gc任务显示屏
+Comment=等待new_gc网页并在HDMI屏上全屏显示
+Exec=/home/nano/workspace/new_gc/.venv/bin/python /home/nano/workspace/new_gc/tools/kiosk.py
+Terminal=false
+X-GNOME-Autostart-enabled=true

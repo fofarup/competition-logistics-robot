@@ -1,0 +1,27 @@
+[Unit]
+Description=new_gc intelligent transport robot state machine
+After=local-fs.target systemd-udev-settle.service
+Wants=systemd-udev-settle.service
+
+[Service]
+Type=simple
+User=nano
+Group=nano
+SupplementaryGroups=dialout video render
+WorkingDirectory=/home/nano/workspace/new_gc
+Environment=PYTHONUNBUFFERED=1
+Environment=PYTHONUTF8=1
+Environment=PYTHONIOENCODING=utf-8
+Environment=LANG=C.UTF-8
+Environment=LC_ALL=C.UTF-8
+# 开机时硬件枚举可能晚于系统服务启动。门禁只读等待，不会发送运动命令。
+ExecStartPre=/home/nano/workspace/new_gc/.venv/bin/python /home/nano/workspace/new_gc/tools/wait_hardware.py
+ExecStart=/home/nano/workspace/new_gc/.venv/bin/python -u /home/nano/workspace/new_gc/main.py
+TimeoutStartSec=0
+KillSignal=SIGINT
+TimeoutStopSec=15
+# 状态机途中失败后禁止自动重启，否则可能从头重复发送实车动作。
+Restart=no
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,13 @@
+*.log
+*.uvoptx
+*.uvopt
+*.uvguix.*
+*.scvd
+*.DS_Store
+*.pyc
+*.history
+*.bak
+*.tmp
+*.old
+*.orig
+*.swp

@@ -1,0 +1,63 @@
+{
+  "started_at": "2026-11-01T20:41:10.578691+08:00",
+  "route": "full",
+  "port": "/dev/ttyUSB0",
+  "expected_obstacles": 2,
+  "planning": {
+    "drive": "omnidirectional",
+    "xy_yaw_in_one_command": true,
+    "max_merged_distance_mm": 1700,
+    "b_dock_offset_mm": 100.0
+  },
+  "min_obstacles_for_pass": 1,
+  "result": "INCONCLUSIVE",
+  "phase": "DONE",
+  "start_area": 2,
+  "visited_targets": [
+    "TO_SCAN",
+    "TO_RAW",
+    "TO_ROUGH",
+    "TO_FINISH",
+    "TO_RAW",
+    "TO_ROUGH",
+    "TO_FINISH",
+    "RETURN_START"
+  ],
+  "map": {
+    "revision": 15,
+    "nodes": {
+      "A": "CLEAR",
+      "B": "CLEAR",
+      "C": "UNKNOWN",
+      "D": "CLEAR",
+      "E": "CLEAR",
+      "F": "CLEAR",
+      "G": "UNKNOWN",
+      "H": "CLEAR",
+      "I": "CLEAR"
+    },
+    "edges": {
+      "A-B": "CLEAR",
+      "B-C": "UNKNOWN",
+      "D-E": "CLEAR",
+      "E-F": "CLEAR",
+      "G-H": "UNKNOWN",
+      "H-I": "UNKNOWN",
+      "A-D": "CLEAR",
+      "D-G": "UNKNOWN",
+      "B-E": "CLEAR",
+      "E-H": "CLEAR",
+      "C-F": "BLOCKED",
+      "F-I": "CLEAR"
+    },
+    "confirmed_nodes": [],
+    "confirmed_edges": [],
+    "confirmed_count": 0
+  },
+  "final_pose": {
+    "node": "I",
+    "heading": "WEST"
+  },
+  "elapsed_s": 112.294,
+  "finished_at": "2026-11-01T20:43:02.872977+08:00"
+}

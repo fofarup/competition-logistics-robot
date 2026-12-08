@@ -1,0 +1,74 @@
+<html>
+<body>
+<pre>
+<h1>礦ision Build Log</h1>
+<h2>Tool Versions:</h2>
+IDE-Version: μVision V5.34.0.0
+Copyright (C) 2021 ARM Ltd and ARM Germany GmbH. All rights reserved.
+License Information: 1 3410168408@qq.com, 1, LIC=MGXG8-3HM6H-ZEIH2-9TFK6-30TQ7-WDNRQ
+ 
+Tool Versions:
+Toolchain:       MDK-ARM Professional  Version: 5.34.0.0
+Toolchain Path:  D:\APP\keil5\keil5\ARM\ARMCC\Bin
+C Compiler:      Armcc.exe V5.06 update 7 (build 960)
+Assembler:       Armasm.exe V5.06 update 7 (build 960)
+Linker/Locator:  ArmLink.exe V5.06 update 7 (build 960)
+Library Manager: ArmAr.exe V5.06 update 7 (build 960)
+Hex Converter:   FromElf.exe V5.06 update 7 (build 960)
+CPU DLL:         SARMCM3.DLL V5.34.0.0
+Dialog DLL:      DCM.DLL V1.17.3.0
+Target DLL:      CMSIS_AGDI.dll V1.32.13.0
+Dialog DLL:      TCM.DLL V1.48.0.0
+ 
+<h2>Project:</h2>
+D:\OneDrive\Desktop\工创赛\底盘加通信\MDK-ARM\dipan.uvprojx
+Project File Date:  07/11/2025
+
+<h2>Output:</h2>
+*** Using Compiler 'V5.06 update 7 (build 960)', folder: 'D:\APP\keil5\keil5\ARM\ARMCC\Bin'
+Build target 'dipan'
+compiling mytask.c...
+..\APP\mytask.c(232): warning:  #1035-D: single-precision operand implicitly converted to double-precision
+  			  out_xx=out_x*cos(zangle/57.3)+out_y*sin(zangle/57.3);
+..\APP\mytask.c(232): warning:  #1035-D: single-precision operand implicitly converted to double-precision
+  			  out_xx=out_x*cos(zangle/57.3)+out_y*sin(zangle/57.3);
+..\APP\mytask.c(233): warning:  #1035-D: single-precision operand implicitly converted to double-precision
+          out_yy=-out_x*sin(zangle/57.3)+out_y*cos(zangle/57.3);
+..\APP\mytask.c(233): warning:  #1035-D: single-precision operand implicitly converted to double-precision
+          out_yy=-out_x*sin(zangle/57.3)+out_y*cos(zangle/57.3);
+..\APP\mytask.c(621): warning:  #1035-D: single-precision operand implicitly converted to double-precision
+      float k = 0.015 * high;
+..\APP\mytask.c(622): warning:  #1035-D: single-precision operand implicitly converted to double-precision
+      float k1 = 0.014 * high;
+..\APP\mytask.c: 6 warnings, 0 errors
+linking...
+Program Size: Code=29392 RO-data=972 RW-data=416 ZI-data=20008  
+FromELF: creating hex file...
+"dipan\dipan.axf" - 0 Error(s), 6 Warning(s).
+
+<h2>Software Packages used:</h2>
+
+Package Vendor: ARM
+                http://www.keil.com/pack/ARM.CMSIS.5.7.0.pack
+                ARM.CMSIS.5.7.0
+                CMSIS (Cortex Microcontroller Software Interface Standard)
+   * Component: CORE Version: 5.4.0
+
+Package Vendor: Keil
+                http://www.keil.com/pack/Keil.STM32F4xx_DFP.2.15.0.pack
+                Keil.STM32F4xx_DFP.2.15.0
+                STMicroelectronics STM32F4 Series Device Support, Drivers and Examples
+
+<h2>Collection of Component include folders:</h2>
+  .\RTE\_dipan
+  D:\APP\keil5\keil5\ARM\CMSIS\5.7.0\CMSIS\Core\Include
+  D:\APP\keil5\keil5\Keil\STM32F4xx_DFP\2.15.0\Drivers\CMSIS\Device\ST\STM32F4xx\Include
+
+<h2>Collection of Component Files used:</h2>
+
+   * Component: ARM::CMSIS:CORE:5.4.0
+      Include file:  CMSIS\Core\Include\tz_context.h
+Build Time Elapsed:  00:00:03
+</pre>
+</body>
+</html>

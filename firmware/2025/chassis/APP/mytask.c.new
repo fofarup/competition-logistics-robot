@@ -1,0 +1,321 @@
+#include "mytask.h"
+#include "cmsis_os.h"
+#include "main.h"
+#include "CAN_receive.h"
+#include "usart.h"
+
+#include "PID.h"
+#include "my_uart.h"
+
+/* =============================================
+ *               PID控制器参数定义
+ * ============================================= */
+// 速度环PID控制器，共有4个电机
+PID pid_speed[4];
+// 位置环PID控制器，共有4个电机（底盘）
+PID pid_pos_0[4];
+// 位置环PID控制器，共有4个电机（第1组）
+PID pid_pos_1[4];
+// 偏航角PID控制器
+PID pid_yaw;
+// 左侧速度环PID控制器
+PID pid_left_speed;
+// 左侧位置环PID控制器
+PID pid_left_pos;
+
+/* =============================================
+ *               全局变量定义
+ * ============================================= */
+// 颜色测试数组
+uint8_t color_test[3] = {1, 2, 3};
+
+// UART发送数据缓冲区，用于发送指令
+// [00] 帧头 0xFF
+// [01] 命令类型
+// [02-03] 舵机1 (高低八位组合-角度值)
+// [04-05] 舵机2 (高低八位组合-角度值)
+// [06] 爪1
+// [07] 爪2
+// [08] 预留
+// [09] 帧尾 0xFE
+uint8_t senddata2cam[10] = {0xFF, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xFE};
+
+// 摄像头坐标变量
+float CAM_X, CAM_Y;
+
+// 目标位置变量（单位mm）
+float tar_pos = 720;
+// 电机电流输出数组，共4个电机
+float motor_current_output[4] = {0};
+// 电机速度输出数组，共4个电机
+float motor_Speed_output[4] = {0};
+// 实际位置坐标X/Y变量
+float real_x = 0;
+float real_y = 0;
+// PID控制输出X/Y变量
+float out_x = 0;
+float out_y = 0;
+float out_xx = 0;
+float out_yy = 0;
+
+// 基准坐标变量
+float base_x=0;
+float base_y=0;
+
+// 位置环PID控制标志
+uint8_t pid_pid_pos_1_flag = 0;
+// 颜色顺序数组，共6个颜色
+uint8_t color_shunxu[6] = {2, 1, 3, 2, 1, 3};
+
+/* =============================================
+ *               运动控制定义
+ * ============================================= */
+// 底盘运动控制结构体
+classis_move_t classis_move;
+// 运动目标结构体，X/Y坐标 + Yaw角度
+struct move_i move_tar;
+// 位置校正结构体
+struct pos_correct pos_tar;
+// 全局角度变量，由外部传感器提供
+extern float zangle;
+// 全局位置变量
+extern float pos_x;
+extern float pos_y;
+float zangle_c=0;
+
+/* =============================================
+ *               S曲线控制定义
+ * ============================================= */
+// S曲线平滑输出变量
+float smoothed_x, smoothed_y, smoothed_yaw;  // 平滑后的坐标
+float total_x, total_y, total_yaw;           // 目标总坐标
+
+// S曲线控制器实例定义
+S_Curve_Controller x_curve;    // X轴控制器
+S_Curve_Controller y_curve;    // Y轴控制器
+S_Curve_Controller yaw_curve;  // 偏航角控制器
+
+/* =============================================
+ *            电机控制任务实现
+ * 负责底盘电机的速度和位置PID控制计算
+ * 周期：2ms
+ * ============================================= */
+void motor_task(void const *pvParameters)
+{
+    // 延时等待3秒，确保其他初始化完成
+    vTaskDelay(3000);
+    time_flag = 1;
+   
+    // PID参数初始化
+    float init_pid_speed[3] = {1.5, 0, 0.0001};  // 速度环 KP, KI, KD
+    float init_pid_pos_0[3] = {45, 0.09, 100};       // 位置环 KP, KI, KD
+    float init_pid_yaw[3] = {640,0, 64};          // 偏航角 KP, KI, KD
+    uint8_t id = 0;
+		
+    // 电机编码器误差获取
+    err_ecd_get();
+
+    // 初始化所有PID控制器
+    for (id = 0; id < 4; id++) {
+        PID_init(&pid_pos_0[id], init_pid_pos_0);
+        PID_init(&pid_speed[id], init_pid_speed);
+    }
+    PID_init(&pid_yaw, init_pid_yaw);
+
+    // 延时50ms等待PID初始化完成
+    vTaskDelay(50);
+
+    // 主循环开始
+    uint32_t currentTime;
+    while (1) {
+        // 获取当前系统时间
+        currentTime = xTaskGetTickCount();
+        float dt = 0.002f;  // 控制周期2ms
+        
+        // 更新S曲线
+        smoothed_yaw = S_Curve_Update(&yaw_curve, dt);
+        if(abs(total_yaw - smoothed_yaw) < 2) {
+            smoothed_x = S_Curve_Update(&x_curve, dt);
+            smoothed_y = S_Curve_Update(&y_curve, dt);
+        }
+       if(total_yaw==180.0f)
+			 {
+				 if(zangle<0)
+						zangle_c=360.0f+zangle;
+				 else 
+						zangle_c=zangle;
+			 }
+			 else
+			{
+				 if(abs(total_yaw-zangle)>180.0f)
+				 {
+					 if(zangle<0)
+							zangle_c=360.0f+zangle;
+					 else //<0
+					 {
+						 
+						zangle_c=zangle-360;
+					 }
+					}
+				 else
+						zangle_c=zangle;
+			 }
+        // 计算偏航角控制量
+        classis_move.yaw_set = PID_Cal_w(&pid_yaw, zangle_c, smoothed_yaw);
+        
+        // 获取当前实际位置
+        real_x = pos_x;
+        real_y = pos_y;
+        
+        // PID计算位置控制
+        out_x = PID_Cal_Pos1(&pid_pos_0[0], real_x, smoothed_x);
+        out_y = PID_Cal_Pos1(&pid_pos_0[1], real_y, smoothed_y);
+				
+			  out_xx=out_x*cos(zangle/57.3)+out_y*sin(zangle/57.3);
+        out_yy=-out_x*sin(zangle/57.3)+out_y*cos(zangle/57.3);
+        // 计算电机速度
+        motor_Speed_output[1] = -out_xx - out_yy - classis_move.yaw_set;  // 左前轮
+        motor_Speed_output[0] =  -(out_xx - out_yy) - classis_move.yaw_set;  // 右前轮
+        motor_Speed_output[3] =  out_xx + out_yy - classis_move.yaw_set;  // 右后轮
+        motor_Speed_output[2] = -(-out_xx + out_yy) - classis_move.yaw_set;  // 左后轮
+
+        // 计算PID电流输出
+        for (id = 0; id < 4; id++) {
+            motor_current_output[id] = PID_Cal(&pid_speed[id], 
+                                              motor_chassis[id].speed_rpm, 
+                                              motor_Speed_output[id]);
+            // 电流限幅保护
+            Current_Limit(motor_current_output);
+        }
+        
+        // 通过CAN总线发送控制命令
+        CAN_cmd_chassis(motor_current_output[0], motor_current_output[1],
+                        motor_current_output[2], motor_current_output[3]);
+      
+        // 延时2ms等待下次控制
+        vTaskDelayUntil(&currentTime, 2);
+    }
+}
+
+/* =============================================
+ *            云台控制任务实现
+ * 负责云台电机的速度和位置控制
+ * 周期：2ms
+ * ============================================= */
+// 云台控制变量
+float motor_left_speed_output = 0;      // 左侧速度输出
+float motor_left_current_output = 0;    // 左侧电流输出
+float tar_angle = 0;                    // 目标角度
+
+void gimbal_task(void const *pvParameters)
+{
+    // PID参数初始化
+    float init_pid_left_speed[3] = {1.5, 0.0008, 0.0001};  // 左侧速度环
+    float init_pid_left_pos[3] = {10, 0.001, 1.5};         // 左侧位置环
+    
+    // 初始化云台PID控制器
+    PID_init(&pid_left_speed, init_pid_left_speed);
+    PID_init(&pid_left_pos, init_pid_left_pos);
+    
+    // 延时50ms等待PID初始化完成
+    vTaskDelay(50);
+    
+    // 主循环开始
+    uint32_t currentTime;
+    while (1) {
+        currentTime = xTaskGetTickCount();
+        
+        // 计算位置环输出
+        motor_left_speed_output = PID_Cal_Pos1(&pid_left_pos, 
+                                             motor_chassis[4].angle, 
+                                             tar_angle);
+        // 速度限幅保护
+        Speed_Limit_left(&motor_left_speed_output);
+        
+        // 计算速度环输出
+        motor_left_current_output = PID_Cal(&pid_left_speed, 
+                                          motor_chassis[4].speed_rpm,
+                                          motor_left_speed_output);
+        
+        // 通过CAN总线发送云台控制命令
+        CAN_cmd_gimbal(motor_left_current_output, 0, 0, 0);
+        
+        // 延时2ms等待下次控制
+        vTaskDelayUntil(&currentTime, 2);
+    }
+}
+
+/* =============================================
+ *                位置到达检测
+ * 检测机器人是否到达目标位置
+ * 返回值：1-已到达，0-未到达
+ * ============================================= */
+bool_t flag = 0;
+
+bool_t reached_position(void)
+{
+    return (abs(smoothed_x - total_x) < 0.1f) && 
+           (abs(smoothed_y - total_y) < 0.1f) && 
+           (abs(smoothed_yaw - total_yaw) < 0.4f);
+}
+
+/* =============================================
+ *                主任务实现
+ * 负责整体任务流程控制和协调
+ * ============================================= */
+void main_task(void const *pvParameters)
+{
+    // 延时等待13秒钟
+    vTaskDelay(13000);
+    
+
+    // 初始化位置目标
+    total_x      = 0;    smoothed_x   = 0;
+    total_y      = 0;    smoothed_y   = 0;
+    total_yaw    = 0;    smoothed_yaw = 0;
+   
+			//paotu_without_clear();
+
+   // move_set2(-1750, 0, 0, 6000,500, 600);//左侧位置
+   // update_y(0);
+	   //update_x(0);
+
+   // move_set2(1750, 0, 0, 6000,500, 600);//右侧位置
+    // update_y(0);
+	   //update_x(0);
+	goal_task();
+    while (1) {
+			//空循环
+
+	
+        // 主任务空循环等待
+    }
+}
+
+/* =============================================
+ *                目标任务实现
+ * 实现机械臂控制指令发送和确认回传等待
+ * ============================================= */
+void goal_task(void) 
+{
+    // 初始化位置目标
+    total_x      = 0;    smoothed_x   = 0;
+    total_y      = 0;    smoothed_y   = 0;
+    total_yaw    = 0;    smoothed_yaw = 0;
+    
+    // 准备机械臂控制指令
+    uint8_t arm_cmd[10] = {0xFF, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xFE};
+    
+    // 二维码位置
+    move_set2(-150, 600, 0, 6000, 500, 600);
+    
+    // 物料盘位置
+    move_set2(20, 900, 0, 6000, 500, 600);
+    // 发送机械臂控制指令0x01（控制机械臂抓取物料盘上的物料）
+    arm_cmd[1] = 0x01;  // 命令类型
+    arm_cmd[2] = 0x01;  // 子命令
+    HAL_UART_Transmit(&huart6, arm_cmd, 10, 50);
+    // 等待确认回传
+    data_usart6[1] = 0x00;
+    while (data_usart6[1] != 0x10) {
+        HAL_UART_Transmit(&huart6, arm_cmd, 10
