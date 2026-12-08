@@ -27,4 +27,10 @@ flowchart LR
 - 迭代版：[电控](firmware/iteration) · [Nano 视觉](vision) · [嘉立创 EDA 主控板](hardware/biao_car.eprj2)
 - [控制算法与代码入口](docs/control.md) · [照片](media) · [比赛及调试视频、机械总装](https://github.com/fofarup/competition-logistics-robot/releases/tag/showcase-v1)
 
+## 自研主控板
+
+![主控板装车实拍](media/controller-installed.jpg)
+
+[嘉立创 EDA 工程文件](hardware/biao_car.eprj2)
+
 Keil 工程入口为各固件目录下 MDK-ARM 中的 .uvprojx 文件。程序依赖对应实车的接线、CAN 节点和标定参数。本次按保存的工程发布，未重新编译或上车验证。
