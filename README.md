@@ -29,7 +29,14 @@ flowchart LR
 
 ## 自研主控板
 
-![主控板装车实拍](media/controller-installed.jpg)
+| PCB 布线 | 3D 渲染 |
+| :---: | :---: |
+| <a href="media/controller-pcb-layout.jpg"><img src="media/controller-pcb-layout.jpg" alt="主控板 PCB 布线图" width="340"></a> | <a href="media/controller-3d-render.jpg"><img src="media/controller-3d-render.jpg" alt="主控板 3D 渲染图" width="340"></a> |
+
+<p align="center">
+  <a href="media/controller-installed.jpg"><img src="media/controller-installed.jpg" alt="主控板装车实拍" width="440"></a><br>
+  <sub>主控板装车实拍</sub>
+</p>
 
 [嘉立创 EDA 工程文件](hardware/biao_car.eprj2)
 
